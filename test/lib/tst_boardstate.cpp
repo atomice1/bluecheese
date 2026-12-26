@@ -760,6 +760,22 @@ private slots:
         QCOMPARE(halfMoveClock, 0);
         QVERIFY(!valid);
     }
+
+    void malformedFenRecord_data()
+    {
+        QTest::addColumn<QString>("fen");
+        QTest::newRow("too few rows") << "8/8 w - - 0 1";
+        QTest::newRow("short row") << "8/8/8/8/8/8/8/7 w - - 0 1";
+        QTest::newRow("no pieces") << " w - - 0 1";
+        QTest::newRow("separator") << "8x8/8/8/8/8/8/8 w - - 0 1";
+        QTest::newRow("too many rows") << "8/8/8/8/8/8/8/8/8 w - - 0 1";
+        QTest::newRow("colour") << "4k3/8/8/8/8/8/8/4K3 x - - 0 1";
+    }
+    void malformedFenRecord()
+    {
+        QFETCH(QString, fen);
+        QVERIFY(!BoardState::fromFenString(fen).isValid());
+    }
 };
 
 QTEST_MAIN(TestBoardState)

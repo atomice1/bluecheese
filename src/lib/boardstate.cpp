@@ -800,6 +800,8 @@ BoardState BoardState::fromFenString(const QString& fen)
     int pos = 0;
     for (int row=7;row>=0;--row) {
         for (int col=0;col<8;++col) {
+            if (pos >= pieces.length())
+                return BoardState();
             QChar c = pieces[pos++];
             if (c >= '1' && c <= '9') {
                 int emptyCount = c.toLatin1() - '0';
@@ -817,10 +819,14 @@ BoardState BoardState::fromFenString(const QString& fen)
             }
         }
         if (row != 0) {
-            QChar c = pieces[pos++];
-            Q_ASSERT(c == '/');
+            if (pos >= pieces.length() || pieces[pos++] != '/')
+                return BoardState();
         }
     }
+    if (pos != pieces.length())
+        return BoardState();
+    if (parts[1] != "w" && parts[1] != "b")
+        return BoardState();
     ret.activeColour = (fen.section(' ', 1, 1) == "w") ? Colour::White : Colour::Black;
     QString castlingAvailable = parts[2];
     ret.whiteKingsideCastlingAvailable = castlingAvailable.contains("K");
