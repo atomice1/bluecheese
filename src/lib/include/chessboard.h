@@ -221,7 +221,7 @@ struct LIBCHESSBOARD_EXPORT Square {
     int col;
     bool isValid() const { return row >= 0 && row < 8 & col >= 0 && col < 8; }
     bool operator==(const Square& other) const { return row == other.row && col == other.col; }
-    bool operator!=(const Square& other) const { return row != other.row && col != other.col; }
+    bool operator!=(const Square& other) const { return !(*this == other); }
     Square& operator=(const Square& other) { row = other.row; col = other.col; return *this; }
     bool operator<(const Square& other) const { return row < other.row || row == other.row && col < other.col; }
     bool operator>(const Square& other) const { return row > other.row || row == other.row && col > other.col; }

@@ -645,6 +645,15 @@ private slots:
         QVERIFY(state.isAutomaticDraw(&reason));
         QCOMPARE(reason, DrawReason::DeadPosition);
     }
+
+    void compareSquares()
+    {
+        const Square a1 = Square::fromAlgebraicString("a1");
+        QVERIFY(a1 != Square::fromAlgebraicString("a2"));
+        QVERIFY(a1 != Square::fromAlgebraicString("b1"));
+        QVERIFY(a1 != Square::fromAlgebraicString("b2"));
+        QVERIFY(!(a1 != Square::fromAlgebraicString("a1")));
+    }
 };
 
 QTEST_MAIN(TestBoardState)
