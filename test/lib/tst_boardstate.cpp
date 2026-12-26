@@ -683,6 +683,18 @@ private slots:
         QVERIFY(!state.isAutomaticDraw(&reason));
         QCOMPARE(reason, DrawReason::None);
     }
+
+    void moveRulesAfterLimit()
+    {
+        const QString position = "4k3/8/8/8/8/8/8/R3K3 w - - %1 80";
+        DrawReason reason;
+        QVERIFY(!BoardState::fromFenString(position.arg(99)).isClaimableDraw());
+        QVERIFY(BoardState::fromFenString(position.arg(101)).isClaimableDraw(&reason));
+        QCOMPARE(reason, DrawReason::FiftyMoveRule);
+        QVERIFY(!BoardState::fromFenString(position.arg(149)).isAutomaticDraw());
+        QVERIFY(BoardState::fromFenString(position.arg(151)).isAutomaticDraw(&reason));
+        QCOMPARE(reason, DrawReason::SeventyFiveMoveRule);
+    }
 };
 
 QTEST_MAIN(TestBoardState)

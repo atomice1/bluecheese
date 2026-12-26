@@ -549,7 +549,7 @@ bool BoardState::isAutomaticDraw(DrawReason *reason) const
             *reason = draw ? DrawReason::Stalemate : DrawReason::None;
         return draw;
     }
-    if (halfMoveClock == 150) {
+    if (halfMoveClock >= 150) {
         if (reason)
             *reason = DrawReason::SeventyFiveMoveRule;
         return true;
@@ -607,7 +607,7 @@ bool BoardState::isAutomaticDraw(DrawReason *reason) const
 
 bool BoardState::isClaimableDraw(DrawReason *reason) const
 {
-    if (halfMoveClock == 100) {
+    if (halfMoveClock >= 100) {
         if (reason)
             *reason = DrawReason::FiftyMoveRule;
         return true;
