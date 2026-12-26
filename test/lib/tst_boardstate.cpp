@@ -731,6 +731,17 @@ private slots:
         }
         QVERIFY(!state.isClaimableDraw());
     }
+
+    void rejectedMoveHistory()
+    {
+        BoardState state = BoardState::newGame();
+        // An empty square and then the other player's pawn.
+        QVERIFY(!state.move(Square::fromAlgebraicString("e4"), Square::fromAlgebraicString("e5")));
+        QVERIFY(!state.move(Square::fromAlgebraicString("e7"), Square::fromAlgebraicString("e5")));
+        QVERIFY(state.history.isEmpty());
+        QVERIFY(state.move(Square::fromAlgebraicString("e2"), Square::fromAlgebraicString("e4")));
+        QCOMPARE(state.history.size(), 1);
+    }
 };
 
 QTEST_MAIN(TestBoardState)

@@ -319,7 +319,6 @@ bool BoardState::isValid() const
 
 bool BoardState::move(int fromRow, int fromCol, int toRow, int toCol, bool *promotion)
 {
-    history.append(key());
     if (promotion)
         *promotion = false;
     ColouredPiece piece = state[fromRow][fromCol];
@@ -327,6 +326,7 @@ bool BoardState::move(int fromRow, int fromCol, int toRow, int toCol, bool *prom
         return false;
     if (piece.colour() != activeColour)
         return false;
+    history.append(key());
     bool capture = state[toRow][toCol] != ColouredPiece::None;
     state[fromRow][fromCol] = ColouredPiece::None;
     state[toRow][toCol] = piece;
