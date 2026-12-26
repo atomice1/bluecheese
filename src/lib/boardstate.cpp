@@ -592,7 +592,8 @@ bool BoardState::isAutomaticDraw(DrawReason *reason) const
         (whiteBishops + blackBishops + whiteKnights + blackKnights == 0 ||
          (whiteBishops + blackBishops == 1 && whiteKnights + blackKnights == 0) ||
          (whiteBishops + blackBishops == 0 && whiteKnights + blackKnights == 1) ||
-         (whiteBishops == 1 && blackBishops == 1 && whiteBishopBlack == blackBishopBlack))) {
+         (whiteBishops == 1 && blackBishops == 1 && whiteKnights + blackKnights == 0 &&
+          whiteBishopBlack == blackBishopBlack))) {
         if (reason)
             *reason = DrawReason::DeadPosition;
         return true;

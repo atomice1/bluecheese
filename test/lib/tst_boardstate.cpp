@@ -668,6 +668,11 @@ private slots:
         QVERIFY(!BoardState::fromFenString("2b1k3/8/8/8/8/8/8/2B1K3 w - - 0 1").isAutomaticDraw());
         QVERIFY(!BoardState::fromFenString("4kb2/8/8/8/8/8/8/4KB2 w - - 0 1").isAutomaticDraw());
     }
+
+    void deadPositionBishopsAndKnight()
+    {
+        QVERIFY(!BoardState::fromFenString("4kb2/8/8/8/8/8/8/1NB1K3 w - - 0 1").isAutomaticDraw());
+    }
 };
 
 QTEST_MAIN(TestBoardState)
