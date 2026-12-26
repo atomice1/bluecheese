@@ -239,7 +239,7 @@ void DesktopGuiFacade::showIllegalEditPopup(Chessboard::IllegalBoardReason reaso
         message = tr("No white king");
         break;
     case Chessboard::IllegalBoardReason::NoBlackKing:
-        message = tr("No white king");
+        message = tr("No black king");
         break;
     case Chessboard::IllegalBoardReason::MoreThanOneWhiteKing:
         message = tr("More than one white king");
