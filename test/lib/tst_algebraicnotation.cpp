@@ -210,6 +210,19 @@ private slots:
         QVERIFY(an.isValid());
         QCOMPARE(an.checkStatus, CheckStatus::Checkmate);
     }
+
+    void resolveCapture()
+    {
+        const BoardState state = BoardState::fromFenString("4k3/8/8/3p4/4P3/8/8/4K2R w K - 0 1");
+        AlgebraicNotation an = AlgebraicNotation::fromString("ed").resolve(state);
+        QVERIFY(an.isValid());
+        QCOMPARE(an.toRow, 4);
+        QVERIFY(an.capture);
+        an = AlgebraicNotation::fromString("O-O").resolve(state);
+        QVERIFY(an.isValid());
+        QCOMPARE(an.toRow, 0);
+        QVERIFY(!an.capture);
+    }
 };
 
 QTEST_MAIN(TestAlgebraicNotation)

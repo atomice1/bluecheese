@@ -1156,7 +1156,7 @@ AlgebraicNotation AlgebraicNotation::resolve(const BoardState& state) const
     ret.fromCol = fromCol1;
     ret.toRow = toRow1;
     ret.toCol = toCol1;
-    if (state[toRow][toCol] != ColouredPiece::None)
+    if (state[ret.toRow][ret.toCol] != ColouredPiece::None)
         ret.capture = true;
     if (piece == Piece::Pawn && fromCol != toCol)
         ret.enPassant = true;
