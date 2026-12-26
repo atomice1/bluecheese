@@ -262,6 +262,9 @@ void DesktopGuiFacade::showIllegalEditPopup(Chessboard::IllegalBoardReason reaso
     case Chessboard::IllegalBoardReason::NonActivePlayerInCheck:
         message = tr("Non-active player in check");
         break;
+    case Chessboard::IllegalBoardReason::PawnOnFirstOrLastRank:
+        message = tr("Pawn on the first or last rank");
+        break;
     }
     QMessageBox::warning(m_mainWindow, tr("Illegal Edit"),
                          message);

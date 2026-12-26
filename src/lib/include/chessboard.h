@@ -287,7 +287,8 @@ enum class IllegalBoardReason {
     TooManyBlackPawns,
     TooManyWhitePieces,
     TooManyBlackPieces,
-    NonActivePlayerInCheck
+    NonActivePlayerInCheck,
+    PawnOnFirstOrLastRank
 };
 
 struct LIBCHESSBOARD_EXPORT BoardState {

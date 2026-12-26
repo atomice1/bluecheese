@@ -776,6 +776,18 @@ private slots:
         QFETCH(QString, fen);
         QVERIFY(!BoardState::fromFenString(fen).isValid());
     }
+
+    void isLegalPawnRank()
+    {
+        IllegalBoardReason reason;
+        for (const char *fen : { "4k2P/8/8/8/8/8/8/4K3 b - - 0 1", "4k2p/8/8/8/8/8/8/4K3 w - - 0 1",
+                                 "4k3/8/8/8/8/8/8/P3K3 w - - 0 1", "4k3/8/8/8/8/8/8/p3K3 w - - 0 1" }) {
+            QVERIFY(!BoardState::fromFenString(fen).isLegal(&reason));
+            QCOMPARE(reason, IllegalBoardReason::PawnOnFirstOrLastRank);
+        }
+        QVERIFY(BoardState::fromFenString("4k3/P6p/8/8/8/8/p6P/4K3 w - - 0 1").isLegal(&reason));
+        QCOMPARE(reason, IllegalBoardReason::None);
+    }
 };
 
 QTEST_MAIN(TestBoardState)

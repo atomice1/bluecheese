@@ -857,9 +857,12 @@ bool BoardState::isLegal(IllegalBoardReason *reason) const
     int whiteKings = 0, blackKings = 0;
     int whitePawns = 0, blackPawns = 0;
     int whiteOtherPieces = 0, blackOtherPieces = 0;
+    bool pawnOnFirstOrLastRank = false;
     for (int row=0;row<8;++row) {
         for (int col=0;col<8;++col) {
             Chessboard::ColouredPiece piece = state[row][col];
+            if (piece.isValid() && piece.piece() == Piece::Pawn && (row == 0 || row == 7))
+                pawnOnFirstOrLastRank = true;
             switch (piece) {
             case Chessboard::ColouredPiece::WhiteKing:
                 whiteKings++;
@@ -914,6 +917,10 @@ bool BoardState::isLegal(IllegalBoardReason *reason) const
         legal = false;
         if (reason)
             *reason = IllegalBoardReason::TooManyBlackPieces;
+    } else if (pawnOnFirstOrLastRank) {
+        legal = false;
+        if (reason)
+            *reason = IllegalBoardReason::PawnOnFirstOrLastRank;
     }
     Chessboard::Colour otherColour =
         (activeColour == Chessboard::Colour::White) ?
