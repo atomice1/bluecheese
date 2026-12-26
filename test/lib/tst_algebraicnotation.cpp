@@ -263,6 +263,22 @@ private slots:
         QVERIFY(an.promotion);
         QCOMPARE(an.promotionPiece, Piece::Bishop);
     }
+
+    void isValid()
+    {
+        AlgebraicNotation an;
+        QVERIFY(!an.isValid());
+        an.toRow = 1;
+        QVERIFY(an.isValid());
+        an.fromRow = 8;
+        QVERIFY(!an.isValid());
+        an.fromRow = -1;
+        an.fromCol = 8;
+        QVERIFY(!an.isValid());
+        an.fromCol = -1;
+        an.toCol = 8;
+        QVERIFY(!an.isValid());
+    }
 };
 
 QTEST_MAIN(TestAlgebraicNotation)

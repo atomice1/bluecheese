@@ -257,9 +257,11 @@ struct LIBCHESSBOARD_EXPORT AlgebraicNotation {
     bool capture;
     CheckStatus checkStatus;
     bool drawOffered;
-    bool isValid() const { return (toRow >= 0 && toRow < 8) || (toCol >= 0 && toCol < 8) &&
-                (fromRow == -1 || (fromRow >= 0 && fromRow < 8)) &&
-                (fromCol == -1 || (fromCol >= 0 && fromCol < 8)); };
+    bool isValid() const {
+        return (toRow != -1 || toCol != -1) &&
+               toRow >= -1 && toRow < 8 && toCol >= -1 && toCol < 8 &&
+               fromRow >= -1 && fromRow < 8 && fromCol >= -1 && fromCol < 8;
+    }
     AlgebraicNotation resolve(const BoardState& state) const;
     static AlgebraicNotation fromString(const QString& s);
 };
