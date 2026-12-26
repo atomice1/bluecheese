@@ -247,6 +247,22 @@ private slots:
         QCOMPARE(AlgebraicNotation::fromString("O-O-O#").checkStatus, CheckStatus::Checkmate);
         QVERIFY(AlgebraicNotation::fromString("O-O(=)").drawOffered);
     }
+
+    void captureOnBFile()
+    {
+        AlgebraicNotation an = AlgebraicNotation::fromString("cb");
+        QVERIFY(an.isValid());
+        QCOMPARE(an.piece, Piece::Pawn);
+        QCOMPARE(an.fromCol, 2);
+        QCOMPARE(an.toCol, 1);
+        QVERIFY(!an.promotion);
+        an = AlgebraicNotation::fromString("cxb8=B");
+        QVERIFY(an.isValid());
+        QCOMPARE(an.toCol, 1);
+        QCOMPARE(an.toRow, 7);
+        QVERIFY(an.promotion);
+        QCOMPARE(an.promotionPiece, Piece::Bishop);
+    }
 };
 
 QTEST_MAIN(TestAlgebraicNotation)

@@ -1019,7 +1019,7 @@ Q_GLOBAL_STATIC(QRegularExpression, algebraicNotationRegExp,
                                  "(?<destFile3>[a-h])?"
                                  "(?<destRank4>[1-8])?)"
                                 "(?<ep> ?e.p.)?"
-                                "(?<promotion>[=/]?\\(?[KQRBNkqrbn]\\)?)?"
+                                "(?<promotion>(?<=[18])[=/]?\\(?[KQRBNkqrbn]\\)?)?"
                               "|O-O|O-O-O|0-0|0-0-0)"
                               "(?<capture5>:)?"
                               "(?<check>\\+)?"
