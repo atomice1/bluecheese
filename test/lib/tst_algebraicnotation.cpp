@@ -161,6 +161,11 @@ private slots:
         QCOMPARE(an.toRow, 7);
         QVERIFY(an.promotion);
         QCOMPARE(an.promotionPiece, Piece::Queen);
+        for (const char *move : { "e8=(Q)", "e8/(Q)", "e8=(q)", "e8(Q", "e8Q)" }) {
+            an = AlgebraicNotation::fromString(move);
+            QVERIFY(an.promotion);
+            QCOMPARE(an.promotionPiece, Piece::Queen);
+        }
         an = AlgebraicNotation::fromString("b7b8r");
         QVERIFY(an.isValid());
         QCOMPARE(an.fromCol, 1);

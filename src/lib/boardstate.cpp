@@ -1026,7 +1026,7 @@ Q_GLOBAL_STATIC(QRegularExpression, algebraicNotationRegExp,
                                  "(?<destFile3>[a-h])?"
                                  "(?<destRank4>[1-8])?)"
                                 "(?<ep> ?e.p.)?"
-                                "(?<promotion>(?<=[18])[=/]?\\(?[KQRBNkqrbn]\\)?)?"
+                                "(?<promotion>(?<=[18])[=/]?\\(?(?<promotionPiece>[KQRBNkqrbn])\\)?)?"
                               "|O-O|O-O-O|0-0|0-0-0)"
                               "(?<capture5>:)?"
                               "(?<check>\\+)?"
@@ -1109,10 +1109,10 @@ AlgebraicNotation AlgebraicNotation::fromString(const QString& s)
             capture = match.captured(QLatin1String("capture5"));
         if (!capture.isEmpty())
             ret.capture = capture != QLatin1String("-");
-        QString promotion = match.captured(QLatin1String("promotion"));
+        QString promotion = match.captured(QLatin1String("promotionPiece"));
         if (!promotion.isEmpty()) {
             ret.promotion = true;
-            ret.promotionPiece = pieceFromAlgebraicString(promotion.at(promotion.length() > 1 ? 1 : 0));
+            ret.promotionPiece = pieceFromAlgebraicString(promotion);
         }
     }
     QString check = match.captured(QLatin1String("check"));
