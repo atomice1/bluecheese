@@ -19,12 +19,14 @@
 #ifndef DESKTOPGUIFACADE_H
 #define DESKTOPGUIFACADE_H
 
+#include <QPointer>
 #include "guifacade.h"
 #include "syncdialog.h"
 
 class ConnectingDialog;
 class DiscoveryDialog;
 class MainWindow;
+class NewGameDialog;
 struct Options;
 
 class DesktopGuiFacade : public GuiFacade
@@ -56,6 +58,7 @@ public slots:
     void showIllegalEditPopup(Chessboard::IllegalBoardReason reason) override;
     void showNewGameDialog() override;
     void gameOptionsChanged(const Chessboard::GameOptions& gameOptions) override;
+    void aiEngineChanged(AiEngine aiEngine) override;
     void showBluetoothPermissionDeniedPopup() override;
     void assistance(const QList<Chessboard::AssistanceColour>& colours) override;
     void setCanUndo(bool canUndo) override;
@@ -75,6 +78,8 @@ private:
     GameProgress m_progress { GameProgress::InProgress };
     const Options& m_options;
     Chessboard::GameOptions m_gameOptions;
+    AiEngine m_aiEngine { AiEngine::BuiltIn };
+    QPointer<NewGameDialog> m_newGameDialog;
 };
 
 #endif // DESKTOPGUIFACADE_H

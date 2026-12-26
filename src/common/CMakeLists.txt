@@ -19,6 +19,7 @@ set(TS_FILES ${CMAKE_SOURCE_DIR}/ts/chessboard-common_en_GB.ts)
 add_library(chessboard-common STATIC
             aicontroller.cpp
             aicontroller.h
+            aiengine.h
             aiplayer.cpp
             aiplayer.h
             aiplayerfactory.h
@@ -40,6 +41,8 @@ add_library(chessboard-common STATIC
             guiapplicationbase.h
             guifacade.cpp
             guifacade.h
+            ludicraiaiplayer.cpp
+            ludicraiaiplayer.h
             options.cpp
             options.h
             randomaiplayer.cpp
@@ -54,7 +57,12 @@ target_include_directories(chessboard-common PUBLIC .)
 target_link_libraries(chessboard-common
     PUBLIC
         Qt${QT_VERSION_MAJOR}::Core
-        chessboard)
+        chessboard
+    PRIVATE
+        ludicrai)
+
+# Required by ludicrai.
+target_compile_features(chessboard-common PRIVATE cxx_std_20)
 
 if(COMMAND qt_add_lupdate)
     qt_add_translations(chessboard-common

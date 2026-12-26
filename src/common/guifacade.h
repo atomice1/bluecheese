@@ -20,6 +20,7 @@
 #define GUIFACADE_H
 
 #include <QObject>
+#include "aiengine.h"
 #include "chessboard.h"
 #include "connectionstate.h"
 #include "gameprogress.h"
@@ -42,12 +43,13 @@ signals:
     void requestMove(int fromRow, int fromCol, int toRow, int toCol);
     void syncFromLocalToRemote();
     void syncFromRemoteToLocal();
-    void requestNewGame(Chessboard::GameOptions gameOptions);
+    void requestNewGame(Chessboard::GameOptions gameOptions, AiEngine aiEngine);
     void requestPromotion(Chessboard::Piece piece);
     void requestDraw(Chessboard::Colour requestor);
     void requestResignation(Chessboard::Colour requestor);
     void requestEdit(const Chessboard::BoardState& state);
     void requestUndo();
+    void checkStockfish();
     void configureEngine(const QString& stockfishPath);
 
 public slots:
@@ -73,6 +75,7 @@ public slots:
     virtual void showIllegalEditPopup(Chessboard::IllegalBoardReason reason) = 0;
     virtual void showNewGameDialog() = 0;
     virtual void gameOptionsChanged(const Chessboard::GameOptions& gameOptions) = 0;
+    virtual void aiEngineChanged(AiEngine aiEngine) = 0;
     virtual void showBluetoothPermissionDeniedPopup() = 0;
     virtual void assistance(const QList<Chessboard::AssistanceColour>& colours) = 0;
     virtual void setCanUndo(bool canUndo) = 0;

@@ -20,12 +20,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QScopedPointer>
 
 #include "aicontroller.h"
 #include "aiplayerfactory.h"
 #include "applicationfacade.h"
 #include "commontranslations.h"
 #include "compositeboard.h"
+#include "ludicraiaiplayer.h"
 #include "stockfishaiplayer.h"
 #include "config.h"
 
@@ -38,6 +40,10 @@ namespace {
     const QLatin1String ADDRESS("address");
     const QLatin1String STOCKFISH_GROUP("stockfish");
     const QLatin1String PATH("path");
+    const QLatin1String AI_GROUP("ai");
+    const QLatin1String ENGINE("engine");
+    const QLatin1String ENGINE_BUILT_IN("built-in");
+    const QLatin1String ENGINE_STOCKFISH("stockfish");
 }
 
 ApplicationFacade::ApplicationFacade(AiPlayerFactory *aiPlayerFactory, QObject *parent)
@@ -61,6 +67,15 @@ private:
     QString m_stockfishPath;
 };
 
+class LudicraiAiPlayerFactory : public AiPlayerFactory
+{
+public:
+    AiPlayer *createAiPlayer(Chessboard::Colour colour, QObject *parent = nullptr) override
+    {
+        return new LudicraiAiPlayer(colour, parent);
+    }
+};
+
 ApplicationFacade::ApplicationFacade(QObject *parent)
     : QObject{parent}
 {
@@ -73,8 +88,63 @@ ApplicationFacade::ApplicationFacade(QObject *parent)
     else if (QFileInfo(m_stockfishPath).isRelative())
         m_stockfishPath = QFileInfo(QDir(QCoreApplication::applicationDirPath()), m_stockfishPath).filePath();
     m_settings.endGroup();
-    StockfishAiPlayerFactory stockfishAiPlayerFactory(m_stockfishPath);
-    construct(&stockfishAiPlayerFactory);
+    m_settings.beginGroup(AI_GROUP);
+    if (m_settings.value(ENGINE).toString() == ENGINE_STOCKFISH)
+        m_aiEngine = AiEngine::Stockfish;
+    m_settings.endGroup();
+    QScopedPointer<AiPlayerFactory> aiPlayerFactory(createAiPlayerFactory());
+    construct(aiPlayerFactory.get());
+}
+
+AiPlayerFactory *ApplicationFacade::createAiPlayerFactory() const
+{
+    switch (m_aiEngine) {
+    case AiEngine::Stockfish:
+        return new StockfishAiPlayerFactory(m_stockfishPath);
+    case AiEngine::BuiltIn:
+    default:
+        return new LudicraiAiPlayerFactory;
+    }
+}
+
+void ApplicationFacade::chooseInitialAiEngine()
+{
+    m_settings.beginGroup(AI_GROUP);
+    const bool chosen = m_settings.contains(ENGINE);
+    m_settings.endGroup();
+    if (!chosen)
+        setAiEngine(StockfishAiPlayer::check(m_stockfishPath, nullptr) ? AiEngine::Stockfish : AiEngine::BuiltIn);
+}
+
+void ApplicationFacade::setAiEngine(AiEngine aiEngine)
+{
+    m_settings.beginGroup(AI_GROUP);
+    m_settings.setValue(ENGINE, aiEngine == AiEngine::Stockfish ? ENGINE_STOCKFISH : ENGINE_BUILT_IN);
+    m_settings.endGroup();
+    if (aiEngine == m_aiEngine)
+        return;
+    m_aiEngine = aiEngine;
+    createAiPlayers();
+    emit aiEngineChanged(aiEngine);
+}
+
+void ApplicationFacade::createAiPlayers()
+{
+    QScopedPointer<AiPlayerFactory> aiPlayerFactory(createAiPlayerFactory());
+    m_aiController->setFactory(aiPlayerFactory.get());
+    updateAiOptions();
+}
+
+void ApplicationFacade::updateAiOptions()
+{
+    if (m_gameOptions.white.playerType == Chessboard::PlayerType::Ai)
+        m_aiController->setStrength(Colour::White, m_gameOptions.white.aiNominalElo);
+    else
+        m_aiController->setAssistanceLevel(Colour::White, m_gameOptions.white.assistanceLevel);
+    if (m_gameOptions.black.playerType == Chessboard::PlayerType::Ai)
+        m_aiController->setStrength(Colour::Black, m_gameOptions.black.aiNominalElo);
+    else
+        m_aiController->setAssistanceLevel(Colour::Black, m_gameOptions.black.assistanceLevel);
 }
 
 void ApplicationFacade::construct(AiPlayerFactory *aiPlayerFactory)
@@ -181,16 +251,7 @@ void ApplicationFacade::construct(AiPlayerFactory *aiPlayerFactory)
     connect(this, &ApplicationFacade::gameProgressChanged, this, [this](GameProgress gameProgress) {
         m_gameProgress = gameProgress;
     });
-    connect(this, &ApplicationFacade::gameOptionsChanged, this, [this](const GameOptions& gameOptions) {
-        if (gameOptions.white.playerType == Chessboard::PlayerType::Ai)
-            m_aiController->setStrength(Colour::White, gameOptions.white.aiNominalElo);
-        else
-            m_aiController->setAssistanceLevel(Colour::White, gameOptions.white.assistanceLevel);
-        if (gameOptions.black.playerType == Chessboard::PlayerType::Ai)
-            m_aiController->setStrength(Colour::Black, gameOptions.black.aiNominalElo);
-        else
-            m_aiController->setAssistanceLevel(Colour::Black, gameOptions.black.assistanceLevel);
-    });
+    connect(this, &ApplicationFacade::gameOptionsChanged, this, &ApplicationFacade::updateAiOptions);
 
     m_settings.beginGroup(CONNECTION_GROUP);
     m_lastConnectedAddress = BoardAddress::fromByteArray(m_settings.value(ADDRESS, QByteArray()).toByteArray());
@@ -363,6 +424,13 @@ void ApplicationFacade::requestNewGame(const Chessboard::GameOptions& gameOption
     m_board->requestNewGame(gameOptions);
 }
 
+void ApplicationFacade::requestNewGameWithAiEngine(const Chessboard::GameOptions& gameOptions, AiEngine aiEngine)
+{
+    qDebug("ApplicationFacade::requestNewGameWithAiEngine(...)");
+    setAiEngine(aiEngine);
+    requestNewGame(gameOptions);
+}
+
 void ApplicationFacade::requestMove(int fromRow, int fromCol, int toRow, int toCol)
 {
     qDebug("ApplicationFacade::requestMove(%d, %d, %d, %d)", fromRow, fromCol, toRow, toCol);
@@ -426,37 +494,35 @@ bool ApplicationFacade::isPlayerAppAi(Colour colour) const
            playerOptions.playerLocation == PlayerLocation::LocalApp;
 }
 
+QString ApplicationFacade::aiErrorMessage(AiPlayer::Error error)
+{
+    switch (error) {
+    case AiPlayer::EngineNotConfigured:
+        return tr("engine not configured");
+    case AiPlayer::EngineNotFound:
+        return tr("engine not found");
+    case AiPlayer::EngineIncompatible:
+        return tr("engine is incompatible");
+    case AiPlayer::EngineNoStart:
+        return tr("engine executable did not start properly");
+    case AiPlayer::EngineNoBoot:
+        return tr("engine did not boot properly");
+    case AiPlayer::EngineTimedOut:
+        return tr("engine timed out");
+    case AiPlayer::UnknownError:
+    default:
+        return tr("unknown engine error");
+    }
+}
+
 void ApplicationFacade::aiError(AiPlayer::Error error)
 {
     qDebug("ApplicationFacade::aiError(%d)", error);
-    QString errorMessage;
-    switch (error) {
-    case AiPlayer::EngineNotConfigured:
-        errorMessage = tr("engine not configured");
+    const QString errorMessage = aiErrorMessage(error);
+    if (error == AiPlayer::EngineNotConfigured || error == AiPlayer::EngineNotFound)
         emit engineNeedsConfigure(errorMessage, m_stockfishPath);
-        return;
-    case AiPlayer::EngineNotFound:
-        errorMessage = tr("engine not found");
-        emit engineNeedsConfigure(errorMessage, m_stockfishPath);
-        return;
-    case AiPlayer::EngineIncompatible:
-        errorMessage = tr("engine is incompatible");
-        break;
-    case AiPlayer::EngineNoStart:
-        errorMessage = tr("engine executable did not start properly");
-        break;
-    case AiPlayer::EngineNoBoot:
-        errorMessage = tr("engine did not boot properly");
-        break;
-    case AiPlayer::EngineTimedOut:
-        errorMessage = tr("engine timed out");
-        break;
-    case AiPlayer::UnknownError:
-    default:
-        errorMessage = tr("unknown engine error");
-        break;
-    }
-    emit this->error(errorMessage);
+    else
+        emit this->error(errorMessage);
 }
 
 void ApplicationFacade::setGameOptions(const Chessboard::GameOptions& gameOptions)
@@ -486,13 +552,27 @@ void ApplicationFacade::maybeStartAi(Chessboard::Colour colour)
     }
 }
 
+bool ApplicationFacade::checkStockfish()
+{
+    AiPlayer::Error error;
+    if (StockfishAiPlayer::check(m_stockfishPath, &error))
+        return true;
+    qDebug("ApplicationFacade::checkStockfish: error %d", error);
+    emit engineNeedsConfigure(aiErrorMessage(error), m_stockfishPath);
+    return false;
+}
+
 void ApplicationFacade::configureEngine(const QString& stockfishPath)
 {
     m_stockfishPath = stockfishPath;
+    if (!checkStockfish())
+        return;
     m_settings.beginGroup(STOCKFISH_GROUP);
     m_settings.setValue(PATH, stockfishPath);
     m_settings.endGroup();
-    StockfishAiPlayerFactory stockfishAiPlayerFactory(stockfishPath);
-    m_aiController->setFactory(&stockfishAiPlayerFactory);
-    maybeStartAi(m_board->activeColour());
+    // Otherwise the path was for the next game.
+    if (m_aiEngine == AiEngine::Stockfish) {
+        createAiPlayers();
+        maybeStartAi(m_board->activeColour());
+    }
 }

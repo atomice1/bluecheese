@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>470</width>
-    <height>316</height>
+    <height>346</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -347,6 +347,53 @@
     </layout>
    </item>
    <item>
+    <layout class="QHBoxLayout" name="aiEngineLayout">
+     <item>
+      <widget class="QLabel" name="aiEngineLabel">
+       <property name="text">
+        <string>AI Engine:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QRadioButton" name="builtInEngineRadioButton">
+       <property name="text">
+        <string>Bu&amp;ilt-in</string>
+       </property>
+       <property name="checked">
+        <bool>true</bool>
+       </property>
+       <attribute name="buttonGroup">
+        <string notr="true">aiEngineButtonGroup</string>
+       </attribute>
+      </widget>
+     </item>
+     <item>
+      <widget class="QRadioButton" name="stockfishEngineRadioButton">
+       <property name="text">
+        <string>&amp;Stockfish</string>
+       </property>
+       <attribute name="buttonGroup">
+        <string notr="true">aiEngineButtonGroup</string>
+       </attribute>
+      </widget>
+     </item>
+     <item>
+      <spacer name="aiEngineSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
     <widget class="QDialogButtonBox" name="buttonBox">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>
@@ -587,6 +634,7 @@
  </connections>
  <buttongroups>
   <buttongroup name="buttonGroup_4"/>
+  <buttongroup name="aiEngineButtonGroup"/>
   <buttongroup name="buttonGroup"/>
   <buttongroup name="buttonGroup_3"/>
   <buttongroup name="buttonGroup_2"/>

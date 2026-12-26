@@ -20,6 +20,7 @@
 #define NEWGAMEDIALOG_H
 
 #include <QDialog>
+#include "aiengine.h"
 #include "chessboard.h"
 
 namespace Ui {
@@ -35,12 +36,16 @@ public:
     ~NewGameDialog();
 
     void setGameOptions(const Chessboard::GameOptions& gameOptions);
+    void setAiEngine(AiEngine aiEngine);
 
 signals:
-    void newGameRequested(Chessboard::GameOptions gameOptions);
+    void newGameRequested(Chessboard::GameOptions gameOptions, AiEngine aiEngine);
+    // The user has changed the AI engine to Stockfish, which might not be available.
+    void stockfishSelected();
 
 private:
     Ui::NewGameDialog *ui;
+    AiEngine m_aiEngine { AiEngine::BuiltIn };
 };
 
 #endif // NEWGAMEDIALOG_H

@@ -44,7 +44,17 @@ NewGameDialog::NewGameDialog(QWidget *parent)
         gameOptions.black.aiNominalElo = ui->blackAiDifficultySlider->value();
         gameOptions.white.assistanceLevel = ui->whiteAssistanceLevelSlider->value();
         gameOptions.black.assistanceLevel = ui->blackAssistanceLevelSlider->value();
-        emit newGameRequested(gameOptions);
+        emit newGameRequested(gameOptions, m_aiEngine);
+    });
+    // Only emitted when the user chooses an engine, unlike toggled().
+    connect(ui->builtInEngineRadioButton, &QRadioButton::clicked, this, [this]() {
+        m_aiEngine = AiEngine::BuiltIn;
+    });
+    connect(ui->stockfishEngineRadioButton, &QRadioButton::clicked, this, [this]() {
+        if (m_aiEngine != AiEngine::Stockfish) {
+            m_aiEngine = AiEngine::Stockfish;
+            emit stockfishSelected();
+        }
     });
 }
 
@@ -67,4 +77,11 @@ void NewGameDialog::setGameOptions(const Chessboard::GameOptions& gameOptions)
     ui->blackAiDifficultySlider->setValue(gameOptions.black.aiNominalElo);
     ui->whiteAssistanceLevelSlider->setValue(gameOptions.white.assistanceLevel);
     ui->blackAssistanceLevelSlider->setValue(gameOptions.black.assistanceLevel);
+}
+
+void NewGameDialog::setAiEngine(AiEngine aiEngine)
+{
+    m_aiEngine = aiEngine;
+    ui->builtInEngineRadioButton->setChecked(aiEngine == AiEngine::BuiltIn);
+    ui->stockfishEngineRadioButton->setChecked(aiEngine == AiEngine::Stockfish);
 }

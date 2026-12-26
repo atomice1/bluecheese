@@ -58,6 +58,32 @@ target_link_libraries(tst_compositeboard
     PRIVATE
         chessboard-common)
 
+add_executable(tst_ludicraiaiplayer
+    tst_ludicraiaiplayer.cpp
+)
+add_test(NAME ludicraiaiplayer COMMAND tst_ludicraiaiplayer)
+
+target_link_libraries(tst_ludicraiaiplayer
+    PUBLIC
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test
+        chessboard
+    PRIVATE
+        chessboard-common)
+
+add_executable(tst_aiengine
+    tst_aiengine.cpp
+)
+add_test(NAME aiengine COMMAND tst_aiengine)
+
+target_link_libraries(tst_aiengine
+    PUBLIC
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test
+        chessboard
+    PRIVATE
+        chessboard-common)
+
 if(WIN32)
     get_target_property(qt_core_location Qt${QT_VERSION_MAJOR}::Core IMPORTED_LOCATION)
     get_filename_component(qt_core_path "${qt_core_location}" PATH)
@@ -70,6 +96,8 @@ if(WIN32)
         aicontroller
         applicationfacade
         compositeboard
+        ludicraiaiplayer
+        aiengine
         APPEND PROPERTY ENVIRONMENT
         "PATH=${path}")
 endif()

@@ -278,16 +278,29 @@ void DesktopGuiFacade::setEditMode(bool enabled)
 void DesktopGuiFacade::showNewGameDialog()
 {
     NewGameDialog *newGameDialog = new NewGameDialog(m_mainWindow);
+    m_newGameDialog = newGameDialog;
     newGameDialog->setAttribute(Qt::WA_DeleteOnClose);
     newGameDialog->setModal(true);
     newGameDialog->setGameOptions(m_gameOptions);
+    newGameDialog->setAiEngine(m_aiEngine);
     newGameDialog->show();
+    connect(newGameDialog, &NewGameDialog::stockfishSelected, this, [this]() {
+        // This might take a few seconds.
+        QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+        emit checkStockfish();
+        QGuiApplication::restoreOverrideCursor();
+    });
     connect(newGameDialog, &NewGameDialog::newGameRequested, this,
-            [this, newGameDialog](const Chessboard::GameOptions& gameOptions){
-                QMetaObject::invokeMethod(this, [this, gameOptions]() {
-                    emit requestNewGame(gameOptions);
+            [this](const Chessboard::GameOptions& gameOptions, AiEngine aiEngine){
+                QMetaObject::invokeMethod(this, [this, gameOptions, aiEngine]() {
+                    emit requestNewGame(gameOptions, aiEngine);
                     }, Qt::QueuedConnection);
             });
+}
+
+void DesktopGuiFacade::aiEngineChanged(AiEngine aiEngine)
+{
+    m_aiEngine = aiEngine;
 }
 
 void DesktopGuiFacade::gameOptionsChanged(const Chessboard::GameOptions& gameOptions)
@@ -319,9 +332,18 @@ void DesktopGuiFacade::setCanUndo(bool canUndo)
 
 void DesktopGuiFacade::showConfigureEngineDialog(const QString& errorMessage, const QString& stockfishPath)
 {
-    ConfigureEngineDialog *configureEngineDialog = new ConfigureEngineDialog(errorMessage, stockfishPath, m_mainWindow);
+    // The new game dialog is open if the user has just chosen Stockfish there.
+    QWidget *parent = m_mainWindow;
+    if (m_newGameDialog && m_newGameDialog->isVisible())
+        parent = m_newGameDialog;
+    ConfigureEngineDialog *configureEngineDialog = new ConfigureEngineDialog(errorMessage, stockfishPath, parent);
     configureEngineDialog->setAttribute(Qt::WA_DeleteOnClose);
     configureEngineDialog->setModal(true);
     configureEngineDialog->show();
     connect(configureEngineDialog, &ConfigureEngineDialog::configureEngine, this, &GuiFacade::configureEngine);
+    if (parent == m_newGameDialog) {
+        connect(configureEngineDialog, &ConfigureEngineDialog::rejected, m_newGameDialog, [this]() {
+            m_newGameDialog->setAiEngine(AiEngine::BuiltIn);
+        });
+    }
 }

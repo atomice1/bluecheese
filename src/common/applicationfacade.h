@@ -22,6 +22,7 @@
 #include <QObject>
 #include <QSettings>
 
+#include "aiengine.h"
 #include "aiplayer.h"
 #include "chessboard.h"
 #include "gameprogress.h"
@@ -38,6 +39,10 @@ public:
     explicit ApplicationFacade(AiPlayerFactory *aiPlayerFactory, QObject *parent = nullptr);
     QSettings *settings() { return &m_settings; }
     Chessboard::GameOptions gameOptions() { return m_gameOptions; }
+    AiEngine aiEngine() const { return m_aiEngine; }
+    // The first time the application is run, choose Stockfish if it is available
+    // or the built-in engine if it is not. Does not report any errors.
+    void chooseInitialAiEngine();
 
 signals:
     void connected(Chessboard::RemoteBoard *board);
@@ -71,6 +76,7 @@ signals:
     void gameOptionsChanged(const Chessboard::GameOptions& gameOptions);
     void assistance(QList<Chessboard::AssistanceColour> colours);
     void canUndoChanged(bool canUndo);
+    void aiEngineChanged(AiEngine aiEngine);
     void engineNeedsConfigure(const QString& errorMessage, const QString& stockfishPath);
 
 public slots:
@@ -84,6 +90,7 @@ public slots:
     virtual void requestRemoteBoardState();
     virtual void sendLocalBoardState();
     virtual void requestNewGame(const Chessboard::GameOptions& gameOptions);
+    virtual void requestNewGameWithAiEngine(const Chessboard::GameOptions& gameOptions, AiEngine aiEngine);
     virtual void requestMove(int fromRow, int fromCol, int toRow, int toCol);
     virtual void requestUndo();
     virtual void requestDraw(Chessboard::Colour requestor);
@@ -91,6 +98,8 @@ public slots:
     virtual void requestResignation(Chessboard::Colour requestor);
     virtual void requestPromotion(Chessboard::Piece piece);
     virtual void setGameOptions(const Chessboard::GameOptions& gameOptions);
+    // Emits engineNeedsConfigure if Stockfish can't be used.
+    virtual bool checkStockfish();
     virtual void configureEngine(const QString& stockfishPath);
 
 protected slots:
@@ -112,12 +121,18 @@ private:
     Chessboard::GameOptions m_gameOptions;
     GameProgress m_gameProgress;
     QString m_stockfishPath;
+    AiEngine m_aiEngine { AiEngine::BuiltIn };
 
     bool isCurrentPlayerAppAi() const;
     bool isPlayerAppAi(Chessboard::Colour colour) const;
     bool isCurrentPlayerAppHuman() const;
     bool isPlayerAppHuman(Chessboard::Colour colour) const;
     void construct(AiPlayerFactory *aiPlayerFactory);
+    AiPlayerFactory *createAiPlayerFactory() const;
+    void setAiEngine(AiEngine aiEngine);
+    void createAiPlayers();
+    void updateAiOptions();
+    static QString aiErrorMessage(AiPlayer::Error error);
 friend class MockApplicationFacade;
 };
 

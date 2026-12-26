@@ -31,8 +31,21 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Bluetooth LinguistTo
 set(DEFAULT_STOCKFISH_PATH "" CACHE FILEPATH "Default path to stockfish executable")
 
 if ("${DEFAULT_STOCKFISH_PATH}" STREQUAL "")
-    message(FATAL_ERROR "The AI support in Bluecheese requires the Stockfish engine. You must set DEFAULT_STOCKFISH_PATH to the path to the stockfish executable, or \"none\" to disable AI support.")
+    message(FATAL_ERROR "Bluecheese can use the Stockfish engine as well as its built-in AI. You must set DEFAULT_STOCKFISH_PATH to the path to the stockfish executable, or \"none\" if there is no default path.")
 endif()
+
+# The built-in AI uses ludicrai, a header only library that lives in its own repository.
+if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ludicrai/include/CMakeLists.txt")
+    set(DEFAULT_LUDICRAI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ludicrai")
+else()
+    set(DEFAULT_LUDICRAI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../ludicrai")
+endif()
+set(LUDICRAI_DIR "${DEFAULT_LUDICRAI_DIR}" CACHE PATH "Path to a checkout of the ludicrai repository")
+if (NOT EXISTS "${LUDICRAI_DIR}/include/CMakeLists.txt")
+    message(FATAL_ERROR "ludicrai not found in ${LUDICRAI_DIR}. Set LUDICRAI_DIR to the path of a ludicrai checkout.")
+endif()
+# Only add the library itself, not ludicrai's own tests.
+add_subdirectory("${LUDICRAI_DIR}/include" ludicrai)
 
 configure_file(config.h.in config.h)
 include_directories("${CMAKE_BINARY_DIR}")

@@ -45,6 +45,7 @@ GuiApplicationBase::GuiApplicationBase(GuiFacade *guiFacade_, const Options &opt
     connect(facade(), &ApplicationFacade::activeColourChanged, this, &GuiApplicationBase::onActiveColourChanged);
     connect(facade(), &ApplicationFacade::promotionRequired, this, &GuiApplicationBase::onPromotionRequired);
     connect(facade(), &ApplicationFacade::gameOptionsChanged, guiFacade(), &GuiFacade::gameOptionsChanged);
+    connect(facade(), &ApplicationFacade::aiEngineChanged, guiFacade(), &GuiFacade::aiEngineChanged);
     connect(facade(), &ApplicationFacade::assistance, guiFacade(), &GuiFacade::assistance);
     connect(facade(), &ApplicationFacade::canUndoChanged, guiFacade(), &GuiFacade::setCanUndo);
     connect(facade(), &ApplicationFacade::engineNeedsConfigure, guiFacade(), &GuiFacade::showConfigureEngineDialog);
@@ -64,10 +65,13 @@ GuiApplicationBase::GuiApplicationBase(GuiFacade *guiFacade_, const Options &opt
     connect(guiFacade(), &GuiFacade::requestPromotion, this, &GuiApplicationBase::onRequestPromotion);
     connect(guiFacade(), &GuiFacade::requestEdit, this, &GuiApplicationBase::onRequestEdit);
     connect(guiFacade(), &GuiFacade::requestUndo, facade(), &ApplicationFacade::requestUndo);
+    connect(guiFacade(), &GuiFacade::checkStockfish, facade(), &ApplicationFacade::checkStockfish);
     connect(guiFacade(), &GuiFacade::configureEngine, facade(), &ApplicationFacade::configureEngine);
     guiFacade()->setConnectionState(ConnectionState::Disconnected);
     guiFacade()->setBoardState(BoardState::newGame());
     guiFacade()->gameOptionsChanged(facade()->gameOptions());
+    facade()->chooseInitialAiEngine();
+    guiFacade()->aiEngineChanged(facade()->aiEngine());
     QMetaObject::invokeMethod(this, &GuiApplicationBase::autoConnect, Qt::QueuedConnection);
 }
 
@@ -254,14 +258,14 @@ void GuiApplicationBase::onRequestMove(int fromRow, int fromCol, int toRow, int 
     facade()->requestMove(fromRow, fromCol, toRow, toCol);
 }
 
-void GuiApplicationBase::onRequestNewGame(const Chessboard::GameOptions& gameOptions)
+void GuiApplicationBase::onRequestNewGame(const Chessboard::GameOptions& gameOptions, AiEngine aiEngine)
 {
     qDebug("GuiApplicationBase::onRequestNewGame()");
     if ((gameOptions.white.playerLocation == Chessboard::PlayerLocation::LocalBoard ||
          gameOptions.black.playerLocation == Chessboard::PlayerLocation::LocalBoard) &&
         !m_connected)
         facade()->connectToLastOrDiscover();
-    facade()->requestNewGame(gameOptions);
+    facade()->requestNewGameWithAiEngine(gameOptions, aiEngine);
 }
 
 void GuiApplicationBase::onDrawRequested(Chessboard::Colour requestor)
