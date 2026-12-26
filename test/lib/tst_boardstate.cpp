@@ -673,6 +673,16 @@ private slots:
     {
         QVERIFY(!BoardState::fromFenString("4kb2/8/8/8/8/8/8/1NB1K3 w - - 0 1").isAutomaticDraw());
     }
+
+    void checkmateIsNotDraw()
+    {
+        // The last move was also the 75th without a capture or pawn move.
+        const BoardState state = BoardState::fromFenString("R5k1/5ppp/8/8/8/8/8/6K1 b - - 150 90");
+        QVERIFY(state.isCheckmate());
+        DrawReason reason = DrawReason::Stalemate;
+        QVERIFY(!state.isAutomaticDraw(&reason));
+        QCOMPARE(reason, DrawReason::None);
+    }
 };
 
 QTEST_MAIN(TestBoardState)

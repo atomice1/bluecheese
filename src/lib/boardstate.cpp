@@ -543,9 +543,11 @@ done:
 bool BoardState::isAutomaticDraw(DrawReason *reason) const
 {
     if (!hasLegalMove()) {
+        // Checkmate wins the game, even if another reason for a draw applies.
+        const bool draw = !isCheck();
         if (reason)
-            *reason = DrawReason::Stalemate;
-        return true;
+            *reason = draw ? DrawReason::Stalemate : DrawReason::None;
+        return draw;
     }
     if (halfMoveClock == 150) {
         if (reason)
