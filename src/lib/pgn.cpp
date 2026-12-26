@@ -239,7 +239,7 @@ Pgn PgnParser::parse(const QString& s, QString *errorMessage)
                 }
                 allDigits = true;
                 for (size_t i=0;i<moveText.length();++i) {
-                    if (moveText.at(i) < '0' || moveText.at(i) >= '9') {
+                    if (moveText.at(i) < '0' || moveText.at(i) > '9') {
                         allDigits = false;
                         break;
                     }

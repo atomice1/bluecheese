@@ -78,6 +78,18 @@ private slots:
         }
         QVERIFY(state.isCheckmate());
     }
+
+    void repeatedMoveNumber()
+    {
+        // The number may be repeated before Black's move.
+        for (const char *number : { "8", "9", "19", "20" }) {
+            const QString text = QString("%1. e4 %1... e5").arg(number);
+            QString errorMessage;
+            const Pgn pgn = PgnParser().parse(text, &errorMessage);
+            QCOMPARE(errorMessage, QString());
+            QCOMPARE(pgn.moves.size(), 2);
+        }
+    }
 };
 
 QTEST_MAIN(TestPgn)
