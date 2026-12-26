@@ -48,7 +48,7 @@ private slots:
         QCOMPARE(promotionSpy.count(), 1);
         QSignalSpy checkmateSpy(&board, &CompositeBoard::checkmate);
         board.requestPromotion(Piece::Queen);
-        const QString finalState = "Q3k3/1ppppppp/8/8/8/8/1PPPPPPP/4K3 b KQkq - 0 1";
+        const QString finalState = "Q3k3/1ppppppp/8/8/8/8/1PPPPPPP/4K3 b KQk - 0 1";
         QCOMPARE(board.boardState().toFenString(), finalState);
         QCOMPARE(checkmateSpy.count(), 1);
     }
