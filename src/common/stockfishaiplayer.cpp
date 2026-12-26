@@ -16,8 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <QDeadlineTimer>
 #include <QFile>
-#include <QThread>
 #include "stockfishaiplayer.h"
 
 namespace {
@@ -49,21 +49,32 @@ StockfishAiPlayer::StockfishAiPlayer(Chessboard::Colour colour, const QString& s
 
 StockfishAiPlayer::~StockfishAiPlayer()
 {
-    if (m_process && m_process->processId() != 0) {
-        QThread *processKillerThread = new QThread;
-        m_process->setParent(nullptr);
-        m_process->moveToThread(processKillerThread);
-        connect(m_process, &QProcess::finished, m_process, &QProcess::deleteLater);
-        connect(m_process, &QProcess::destroyed, processKillerThread, &QThread::deleteLater);
-        sendCommand("quit");
-        QProcess *process = m_process;
-        QMetaObject::invokeMethod(m_process, [process]() {
-                process->write("quit\n");
-            }, Qt::QueuedConnection);
+    if (m_process && m_process->state() != QProcess::NotRunning) {
+        disconnect(m_process, nullptr, this, nullptr);
+        m_process->write("quit\n");
+        if (!m_process->waitForFinished(1000)) {
+            m_process->kill();
+            m_process->waitForFinished(1000);
+        }
     }
 }
 
-bool StockfishAiPlayer::initialize()
+bool StockfishAiPlayer::check(const QString& stockfishPath, Error *error)
+{
+    const int timeout = 5000;
+    StockfishAiPlayer aiPlayer(Chessboard::Colour::White, stockfishPath, nullptr);
+    Error lastError = UnknownError;
+    connect(&aiPlayer, &AiPlayer::error, &aiPlayer, [&lastError](Error error) {
+        lastError = error;
+    });
+    aiPlayer.m_initialized = true;
+    const bool ok = aiPlayer.initialize(timeout);
+    if (!ok && error)
+        *error = lastError;
+    return ok;
+}
+
+bool StockfishAiPlayer::initialize(int timeout)
 {
     qDebug("StockfishAiPlayer::initialize");
     if (m_stockfishPath.isEmpty()) {
@@ -77,12 +88,12 @@ bool StockfishAiPlayer::initialize()
     m_process = new QProcess(this);
     connect(m_process, &QProcess::readyRead, this, &StockfishAiPlayer::readyReadFromEngine);
     m_process->start(m_stockfishPath);
-    if (!m_process->waitForStarted()) {
+    if (!m_process->waitForStarted(timeout)) {
         emit error(EngineNoStart);
         return false;
     }
     sendCommand("uci");
-    if (waitForResponse("uciok").isNull()) {
+    if (waitForResponse("uciok", timeout).isNull()) {
         emit error(EngineNoBoot);
         return false;
     }
@@ -113,12 +124,17 @@ void StockfishAiPlayer::readyReadFromEngine()
     }
 }
 
-QByteArray StockfishAiPlayer::waitForResponse(const QByteArray& response)
+QByteArray StockfishAiPlayer::waitForResponse(const QByteArray& response, int timeout)
 {
+    // The engine might not have started.
+    if (!m_process || m_process->state() == QProcess::NotRunning)
+        return QByteArray();
+    const QDeadlineTimer deadline(timeout);
     m_waitingForResponse = true;
     while (!isCancelled()) {
-        if (!m_process->waitForReadyRead()) {
+        if (deadline.hasExpired() || !m_process->waitForReadyRead(static_cast<int>(deadline.remainingTime()))) {
             qDebug("StockfishAiPlayer::waitForResponse: waitForReadyRead timed out");
+            m_waitingForResponse = false;
             emit error(EngineTimedOut);
             return QByteArray();
         }

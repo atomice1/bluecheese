@@ -11,6 +11,9 @@ class StockfishAiPlayer : public AiPlayer
 public:
     StockfishAiPlayer(Chessboard::Colour colour, const QString& stockfishPath, QObject *parent);
     ~StockfishAiPlayer();
+    // Checks whether the engine can be used, without emitting any signals.
+    // Sets error if it can't.
+    static bool check(const QString& stockfishPath, Error *error);
     void start(const Chessboard::BoardState& state) override;
     void promotionRequired() override;
     void cancel() override;
@@ -20,9 +23,11 @@ public:
 private slots:
     void readyReadFromEngine();
 private:
-    bool initialize();
+    static constexpr int DefaultTimeout = 30000; // ms
+
+    bool initialize(int timeout = DefaultTimeout);
     void sendCommand(const QByteArray& command);
-    QByteArray waitForResponse(const QByteArray& response);
+    QByteArray waitForResponse(const QByteArray& response, int timeout = DefaultTimeout);
     void processResponse(const QByteArray& response);
     void nextAssistance();
 
