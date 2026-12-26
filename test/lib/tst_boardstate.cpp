@@ -742,6 +742,24 @@ private slots:
         QVERIFY(state.move(Square::fromAlgebraicString("e2"), Square::fromAlgebraicString("e4")));
         QCOMPARE(state.history.size(), 1);
     }
+
+    void defaultState()
+    {
+        // Construct it in memory that is not already zero.
+        alignas(BoardState) unsigned char memory[sizeof(BoardState)];
+        memset(memory, 0x55, sizeof(memory));
+        BoardState *state = new (memory) BoardState;
+        const bool castling = state->whiteKingsideCastlingAvailable || state->whiteQueensideCastlingAvailable ||
+                              state->blackKingsideCastlingAvailable || state->blackQueensideCastlingAvailable;
+        const Colour activeColour = state->activeColour;
+        const int halfMoveClock = state->halfMoveClock;
+        const bool valid = state->isValid();
+        state->~BoardState();
+        QVERIFY(!castling);
+        QVERIFY(activeColour == Colour::White);
+        QCOMPARE(halfMoveClock, 0);
+        QVERIFY(!valid);
+    }
 };
 
 QTEST_MAIN(TestBoardState)

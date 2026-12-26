@@ -209,6 +209,12 @@ Square Square::fromAlgebraicString(const QString& s)
 }
 
 BoardState::BoardState() :
+    activeColour(Colour::White),
+    whiteKingsideCastlingAvailable(false),
+    whiteQueensideCastlingAvailable(false),
+    blackKingsideCastlingAvailable(false),
+    blackQueensideCastlingAvailable(false),
+    halfMoveClock(0),
     fullMoveCount(-1)
 {
 }
