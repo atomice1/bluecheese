@@ -709,6 +709,28 @@ private slots:
             QCOMPARE(reason, count >= 5 ? DrawReason::FivefoldRepetitionRule : DrawReason::None);
         }
     }
+
+    void repetitionEnPassant()
+    {
+        // No black pawn can capture, so the position after the first move
+        // is the same as when it is repeated.
+        BoardState state = BoardState::newGame();
+        QVERIFY(state.move("e4"));
+        for (int i=0;i<2;++i) {
+            QVERIFY(!state.isClaimableDraw());
+            for (const char *move : { "Nf6", "Nf3", "Ng8", "Ng1" })
+                QVERIFY(state.move(QString(move)));
+        }
+        QVERIFY(state.isClaimableDraw());
+        // Here one can, the first time only.
+        state = BoardState::fromFenString("rnbqkbnr/ppp1pppp/8/8/3p4/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        QVERIFY(state.move("e4"));
+        for (int i=0;i<2;++i) {
+            for (const char *move : { "Nf6", "Nf3", "Ng8", "Ng1" })
+                QVERIFY(state.move(QString(move)));
+        }
+        QVERIFY(!state.isClaimableDraw());
+    }
 };
 
 QTEST_MAIN(TestBoardState)

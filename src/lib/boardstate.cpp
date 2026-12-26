@@ -930,7 +930,18 @@ QByteArray BoardState::key() const
                                   (blackKingsideCastlingAvailable ? 4 : 0) |
                                   (whiteQueensideCastlingAvailable ? 8 : 0) |
                                   (blackQueensideCastlingAvailable ? 16 : 0)));
-    ret.append(static_cast<char>(enpassantTarget.row << 3 | enpassantTarget.col));
+    // The position only differs if there is a legal en passant capture.
+    int enPassant = -1;
+    if (enpassantTarget.isValid()) {
+        const int fromRow = (enpassantTarget.row == 5) ? 4 : 3;
+        for (int fromCol : { enpassantTarget.col - 1, enpassantTarget.col + 1 }) {
+            if (fromCol >= 0 && fromCol < 8 &&
+                state[fromRow][fromCol] == ColouredPiece(activeColour, Piece::Pawn) &&
+                isLegalMove(fromRow, fromCol, enpassantTarget.row, enpassantTarget.col))
+                enPassant = enpassantTarget.row << 3 | enpassantTarget.col;
+        }
+    }
+    ret.append(static_cast<char>(enPassant));
     return ret;
 }
 
