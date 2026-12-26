@@ -223,6 +223,22 @@ private slots:
         QCOMPARE(an.toRow, 0);
         QVERIFY(!an.capture);
     }
+
+    void resolveEnPassant()
+    {
+        AlgebraicNotation an = AlgebraicNotation::fromString("e4").resolve(BoardState::newGame());
+        QVERIFY(an.isValid());
+        QVERIFY(!an.enPassant);
+        QVERIFY(!an.capture);
+        an = AlgebraicNotation::fromString("exd5").resolve(BoardState::fromFenString("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1"));
+        QVERIFY(an.isValid());
+        QVERIFY(!an.enPassant);
+        QVERIFY(an.capture);
+        an = AlgebraicNotation::fromString("ed6").resolve(BoardState::fromFenString("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"));
+        QVERIFY(an.isValid());
+        QVERIFY(an.enPassant);
+        QVERIFY(an.capture);
+    }
 };
 
 QTEST_MAIN(TestAlgebraicNotation)
