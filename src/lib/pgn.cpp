@@ -45,6 +45,12 @@ namespace {
         Termination,
         ParseEof
     };
+
+    //! \return true if \a token is the result that ends a game
+    bool isTermination(const QByteArray& token)
+    {
+        return token == "1-0" || token == "0-1" || token == "1/2-1/2" || token == "*";
+    }
 }
 
 Pgn PgnParser::parse(const QString& s, QString *errorMessage)
@@ -216,6 +222,10 @@ Pgn PgnParser::parse(const QString& s, QString *errorMessage)
                 parseState = TagLeftBracket;
                 break;
             case MoveNumber:
+                if (isTermination(currentToken)) {
+                    parseState = Termination;
+                    goto loop;
+                }
                 moveNumber = currentToken.toInt(&ok);
                 if (lexState != SymbolOrInteger || !ok) {
                     if (errorMessage)
@@ -233,7 +243,7 @@ Pgn PgnParser::parse(const QString& s, QString *errorMessage)
             case MoveWhite:
             case MoveBlack:
                 moveText = QString::fromLatin1(currentToken);
-                if (moveText == "1-0" || moveText == "0-1" || moveText == "1/2-1/2" || moveText == "*") {
+                if (isTermination(currentToken)) {
                     parseState = Termination;
                     goto loop;
                 }

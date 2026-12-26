@@ -90,6 +90,19 @@ private slots:
             QCOMPARE(pgn.moves.size(), 2);
         }
     }
+
+    void result()
+    {
+        for (const char *result : { "1-0", "0-1", "1/2-1/2", "*" }) {
+            // After White's move and after Black's.
+            for (const char *moves : { "1. e4", "1. e4 e5" }) {
+                QString errorMessage;
+                const Pgn pgn = PgnParser().parse(QString("%1 %2\n").arg(moves, result), &errorMessage);
+                QCOMPARE(errorMessage, QString());
+                QCOMPARE(pgn.moves.size(), QString(moves).count('e'));
+            }
+        }
+    }
 };
 
 QTEST_MAIN(TestPgn)
