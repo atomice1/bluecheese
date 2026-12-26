@@ -25,6 +25,28 @@ using namespace Chessboard;
 class TestBoardState : public QObject
 {
     Q_OBJECT
+private:
+    static int countPositions(const BoardState& state, int depth)
+    {
+        int count = 0;
+        const auto moves = state.legalMoves();
+        for (const auto& move : moves) {
+            BoardState next = state;
+            bool promotionRequired = false;
+            next.move(move.first, move.second, &promotionRequired);
+            if (!promotionRequired) {
+                count += (depth == 1) ? 1 : countPositions(next, depth - 1);
+                continue;
+            }
+            for (Piece piece : { Piece::Queen, Piece::Rook, Piece::Bishop, Piece::Knight }) {
+                BoardState promoted = next;
+                promoted.promote(piece);
+                count += (depth == 1) ? 1 : countPositions(promoted, depth - 1);
+            }
+        }
+        return count;
+    }
+
 private slots:
     void fenRecordRoundTrip()
     {
@@ -405,6 +427,87 @@ private slots:
         QVERIFY(state.move(Square::fromAlgebraicString("e8"), Square::fromAlgebraicString("c8")));
         QVERIFY(state[Square::fromAlgebraicString("c8")] == ColouredPiece(Colour::Black, Piece::King));
         QVERIFY(state[Square::fromAlgebraicString("d8")] == ColouredPiece(Colour::Black, Piece::Rook));
+    }
+
+    void cannotCastleInCheck()
+    {
+        const Square e1 = Square::fromAlgebraicString("e1");
+        const Square g1 = Square::fromAlgebraicString("g1");
+        const Square c1 = Square::fromAlgebraicString("c1");
+        BoardState state = BoardState::fromFenString("4k3/4r3/8/8/8/8/8/R3K2R w KQ - 0 1");
+        QVERIFY(state.isCheck());
+        QVERIFY(!state.isLegalMove(e1, g1));
+        QVERIFY(!state.isLegalMove(e1, c1));
+        // The same for black.
+        state = BoardState::fromFenString("r3k2r/8/8/8/8/8/4R3/4K3 b kq - 0 1");
+        QVERIFY(!state.isLegalMove(Square::fromAlgebraicString("e8"), Square::fromAlgebraicString("g8")));
+        QVERIFY(!state.isLegalMove(Square::fromAlgebraicString("e8"), Square::fromAlgebraicString("c8")));
+    }
+
+    void cannotCastleThroughPawnAttack()
+    {
+        const Square e1 = Square::fromAlgebraicString("e1");
+        const Square g1 = Square::fromAlgebraicString("g1");
+        const Square c1 = Square::fromAlgebraicString("c1");
+        // The pawn attacks f1 and h1.
+        BoardState state = BoardState::fromFenString("4k3/8/8/8/8/8/6p1/R3K2R w KQ - 0 1");
+        QVERIFY(!state.isLegalMove(e1, g1));
+        QVERIFY(state.isLegalMove(e1, c1));
+        // The pawn attacks a1 and c1.
+        state = BoardState::fromFenString("4k3/8/8/8/8/8/1p6/R3K2R w KQ - 0 1");
+        QVERIFY(state.isLegalMove(e1, g1));
+        QVERIFY(!state.isLegalMove(e1, c1));
+        // Only the rook passes through b1, so it may be attacked.
+        state = BoardState::fromFenString("1r2k3/8/8/8/8/8/8/R3K2R w KQ - 0 1");
+        QVERIFY(state.isLegalMove(e1, c1));
+    }
+
+    void capturedRookCannotCastle()
+    {
+        BoardState state = BoardState::fromFenString("4k3/8/8/8/8/6n1/8/R3K2R b KQ - 0 1");
+        QVERIFY(state.move(Square::fromAlgebraicString("g3"), Square::fromAlgebraicString("h1")));
+        QVERIFY(!state.whiteKingsideCastlingAvailable);
+        QVERIFY(state.whiteQueensideCastlingAvailable);
+        state = BoardState::fromFenString("r3k2r/8/1N6/8/8/8/8/4K3 w kq - 0 1");
+        QVERIFY(state.move(Square::fromAlgebraicString("b6"), Square::fromAlgebraicString("a8")));
+        QVERIFY(state.blackKingsideCastlingAvailable);
+        QVERIFY(!state.blackQueensideCastlingAvailable);
+    }
+
+    void enPassantCheck()
+    {
+        const Square e5 = Square::fromAlgebraicString("e5");
+        const Square d6 = Square::fromAlgebraicString("d6");
+        // Both pawns leave the row, which exposes the king to the rook.
+        BoardState state = BoardState::fromFenString("4k3/8/8/K2pP2r/8/8/8/8 w - d6 0 1");
+        QVERIFY(!state.isLegalMove(e5, d6));
+        state = BoardState::fromFenString("4k3/8/8/K2pP3/8/8/8/8 w - d6 0 1");
+        QVERIFY(state.isLegalMove(e5, d6));
+        // Capturing the pawn that gives check is allowed.
+        state = BoardState::fromFenString("4k3/8/8/3pP3/2K5/8/8/8 w - d6 0 1");
+        QVERIFY(state.isCheck());
+        QVERIFY(state.isLegalMove(e5, d6));
+    }
+
+    void perft_data()
+    {
+        // https://www.chessprogramming.org/Perft_Results
+        QTest::addColumn<QString>("fen");
+        QTest::addColumn<QList<int> >("counts");
+        QTest::newRow("new game") << "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" << QList<int> { 20, 400, 8902 };
+        QTest::newRow("castling") << "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1" << QList<int> { 48, 2039, 97862 };
+        QTest::newRow("en passant") << "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1" << QList<int> { 14, 191, 2812, 43238 };
+        QTest::newRow("promotion") << "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1" << QList<int> { 6, 264, 9467 };
+    }
+
+    //! Checks the number of positions after each number of moves.
+    void perft()
+    {
+        QFETCH(QString, fen);
+        QFETCH(QList<int>, counts);
+        const BoardState state = BoardState::fromFenString(fen);
+        for (int i=0;i<counts.size();++i)
+            QCOMPARE(countPositions(state, i + 1), counts[i]);
     }
 
     void promotion()

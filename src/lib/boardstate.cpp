@@ -391,6 +391,15 @@ bool BoardState::move(int fromRow, int fromCol, int toRow, int toCol, bool *prom
         blackKingsideCastlingAvailable = false;
         blackQueensideCastlingAvailable = false;
     }
+    // A rook that is captured can no longer castle.
+    if (toRow == 0 && toCol == 7)
+        whiteKingsideCastlingAvailable = false;
+    else if (toRow == 0 && toCol == 0)
+        whiteQueensideCastlingAvailable = false;
+    else if (toRow == 7 && toCol == 7)
+        blackKingsideCastlingAvailable = false;
+    else if (toRow == 7 && toCol == 0)
+        blackQueensideCastlingAvailable = false;
     if (!l_promotion) {
         activeColour = (activeColour == Colour::White) ? Colour::Black : Colour::White;
         if (activeColour == Colour::White)
@@ -458,6 +467,11 @@ bool BoardState::isLegalMove(int fromRow, int fromCol, int toRow, int toCol) con
         BoardState tmp = *this;
         tmp[toRow][toCol] = piece;
         tmp[fromRow][fromCol] = ColouredPiece::None;
+        if (piece.piece() == Piece::Pawn && fromCol != toCol &&
+            state[toRow][toCol] == ColouredPiece::None) {
+            // en passant capture
+            tmp[fromRow][toCol] = ColouredPiece::None;
+        }
         if (tmp.isCheck()) {
             // Illegal: leaves the king in check.
             return false;
@@ -712,13 +726,17 @@ bool BoardState::pieceCanMove(int fromRow, int fromCol, int toRow, int toCol) co
                 return false;
             }
         }
-        // check king not in check in any intermediate squares
-        for (int kingCol=fromCol+dir;kingCol!=toCol;kingCol+=dir) {
+        // check king not in check now or in any intermediate squares
+        for (int kingCol=fromCol;kingCol!=toCol;kingCol+=dir) {
+            // Put the king there, because pawns only attack occupied squares.
+            BoardState tmp = *this;
+            tmp[fromRow][fromCol] = ColouredPiece::None;
+            tmp[fromRow][kingCol] = fromPiece;
             for (int row=0;row<8;++row) {
                 for (int col=0;col<8;++col) {
                     const ColouredPiece& piece = state[row][col];
-                    if (piece != ColouredPiece::None && piece.colour() != activeColour) {
-                        if (pieceCanMove(row, col, fromRow, kingCol))
+                    if (piece != ColouredPiece::None && piece.colour() != fromPiece.colour()) {
+                        if (tmp.pieceCanMove(row, col, fromRow, kingCol))
                             return false;
                     }
                 }
