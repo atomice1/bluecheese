@@ -566,7 +566,7 @@ bool BoardState::isAutomaticDraw(DrawReason *reason) const
     int whiteBishops = 0, blackBishops = 0,
         whiteKnights = 0, blackKnights = 0,
         other = 0;
-    bool whiteBishopBlack = false, blackBishopBlack = true;
+    bool whiteBishopBlack = false, blackBishopBlack = false;
     for (int row=0;row<8;++row) {
         for (int col=0;col<8;++col) {
             const ColouredPiece& piece = state[row][col];

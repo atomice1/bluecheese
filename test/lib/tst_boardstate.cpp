@@ -654,6 +654,20 @@ private slots:
         QVERIFY(a1 != Square::fromAlgebraicString("b2"));
         QVERIFY(!(a1 != Square::fromAlgebraicString("a1")));
     }
+
+    void deadPositionBishops()
+    {
+        DrawReason reason;
+        // Both on dark squares.
+        QVERIFY(BoardState::fromFenString("4kb2/8/8/8/8/8/8/2B1K3 w - - 0 1").isAutomaticDraw(&reason));
+        QCOMPARE(reason, DrawReason::DeadPosition);
+        // Both on light squares.
+        QVERIFY(BoardState::fromFenString("2b1k3/8/8/8/8/8/8/4KB2 w - - 0 1").isAutomaticDraw(&reason));
+        QCOMPARE(reason, DrawReason::DeadPosition);
+        // One of each.
+        QVERIFY(!BoardState::fromFenString("2b1k3/8/8/8/8/8/8/2B1K3 w - - 0 1").isAutomaticDraw());
+        QVERIFY(!BoardState::fromFenString("4kb2/8/8/8/8/8/8/4KB2 w - - 0 1").isAutomaticDraw());
+    }
 };
 
 QTEST_MAIN(TestBoardState)
