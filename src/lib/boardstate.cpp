@@ -1107,16 +1107,16 @@ AlgebraicNotation AlgebraicNotation::fromString(const QString& s)
             ret.promotion = true;
             ret.promotionPiece = pieceFromAlgebraicString(promotion.at(promotion.length() > 1 ? 1 : 0));
         }
-        QString check = match.captured(QLatin1String("check"));
-        if (!check.isEmpty())
-            ret.checkStatus = CheckStatus::Check;
-        QString checkmate = match.captured(QLatin1String("checkmate"));
-        if (!checkmate.isEmpty())
-            ret.checkStatus = CheckStatus::Checkmate;
-        QString draw = match.captured(QLatin1String("draw"));
-        if (!draw.isEmpty())
-            ret.drawOffered = true;
     }
+    QString check = match.captured(QLatin1String("check"));
+    if (!check.isEmpty())
+        ret.checkStatus = CheckStatus::Check;
+    QString checkmate = match.captured(QLatin1String("checkmate"));
+    if (!checkmate.isEmpty())
+        ret.checkStatus = CheckStatus::Checkmate;
+    QString draw = match.captured(QLatin1String("draw"));
+    if (!draw.isEmpty())
+        ret.drawOffered = true;
     return ret;
 }
 

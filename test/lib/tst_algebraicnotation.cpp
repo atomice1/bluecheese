@@ -239,6 +239,14 @@ private slots:
         QVERIFY(an.enPassant);
         QVERIFY(an.capture);
     }
+
+    void castlingSuffixes()
+    {
+        QCOMPARE(AlgebraicNotation::fromString("O-O").checkStatus, CheckStatus::None);
+        QCOMPARE(AlgebraicNotation::fromString("O-O+").checkStatus, CheckStatus::Check);
+        QCOMPARE(AlgebraicNotation::fromString("O-O-O#").checkStatus, CheckStatus::Checkmate);
+        QVERIFY(AlgebraicNotation::fromString("O-O(=)").drawOffered);
+    }
 };
 
 QTEST_MAIN(TestAlgebraicNotation)
