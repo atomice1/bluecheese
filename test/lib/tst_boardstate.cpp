@@ -695,6 +695,20 @@ private slots:
         QVERIFY(BoardState::fromFenString(position.arg(151)).isAutomaticDraw(&reason));
         QCOMPARE(reason, DrawReason::SeventyFiveMoveRule);
     }
+
+    void repetitionRulesAfterLimit()
+    {
+        BoardState state = BoardState::newGame();
+        for (int count=2;count<=6;++count) {
+            for (const char *move : { "Nf3", "Nf6", "Ng1", "Ng8" })
+                QVERIFY(state.move(QString(move)));
+            DrawReason reason;
+            QCOMPARE(state.isClaimableDraw(&reason), count >= 3);
+            QCOMPARE(reason, count >= 3 ? DrawReason::ThreefoldRepetitionRule : DrawReason::None);
+            QCOMPARE(state.isAutomaticDraw(&reason), count >= 5);
+            QCOMPARE(reason, count >= 5 ? DrawReason::FivefoldRepetitionRule : DrawReason::None);
+        }
+    }
 };
 
 QTEST_MAIN(TestBoardState)

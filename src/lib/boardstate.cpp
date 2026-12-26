@@ -560,7 +560,7 @@ bool BoardState::isAutomaticDraw(DrawReason *reason) const
         if (ba == current)
             repetitionCount++;
     }
-    if (repetitionCount == 5) {
+    if (repetitionCount >= 5) {
         if (reason)
             *reason = DrawReason::FivefoldRepetitionRule;
         return true;
@@ -618,7 +618,7 @@ bool BoardState::isClaimableDraw(DrawReason *reason) const
         if (ba == current)
             repetitionCount++;
     }
-    if (repetitionCount == 3) {
+    if (repetitionCount >= 3) {
         if (reason)
             *reason = DrawReason::ThreefoldRepetitionRule;
         return true;
